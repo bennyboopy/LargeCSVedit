@@ -1,0 +1,83 @@
+v0.13
+- Added transaction-scoped disk-backed undo/redo for ordinary, bulk and structural edits.
+- Up to 100 operations retained in the temporary SQLite database.
+- Increased clipboard safety limits to 1,000,000 cells and 64 million characters.
+- Rebuild indexed row positions after GUI structural row operations.
+- Added history regression tests and canceled pending grid callbacks on teardown.
+
+v0.12
+- Virtual All rows mode by default, viewport-only row/column drawing, full-dataset scrollbar.
+- Compact grouped menus and quick-access toolbar.
+- Indexed lookup for contiguous row ordering, conservative fallback after structural changes.
+- Whole-column selection, Ctrl navigation, batched fill/clear, clipboard limits, display diagnostics.
+- Added virtual grid regression tests.
+
+v0.11
+- Required explicit MATLAB sample-index or timestamp alignment.
+- Per-variable timebase assignment and streaming exact outer join.
+
+v0.10
+- MATLAB multi-selection, row-vector conversion, explicit unequal-length padding, block-streamed HDF5 imports and transactional sheet replacement.
+
+v0.9
+- Added Durability+ with amplitude-mean count/damage matrices, cumulative endpoint-attributed damage, torque and cycle exceedance, batch channel analysis, multipoint S-N and accelerated equivalent targets, torque-RPM sample duty matrix.
+- Separate analysis toolbar.
+
+v0.8
+- Added selection-driven rainflow fatigue analysis, weighted amplitude histograms, optional S-N/Miner damage and absolute-mean correction, source row traceability and CSV export.
+- Engineering analysis now defaults to selected channel/start row.
+
+v0.7
+- Engineering channel plot and full-range streaming statistics.
+- Time detection, units, interval diagnostics, filter-aware range and CSV statistics export.
+- Fix MATLAB HDF5 user-block detection and compressed variable iteration.
+
+v0.6
+- Added MATLAB v7.3 recursive object/reference flattening.
+- Added top-level HDF5 group and reference dataset support.
+- Added long-form import for struct/cell/timeseries/timetable-like nested objects.
+- Added char decoding, compound dataset handling, cycle detection and safety limits.
+
+v0.5
+- Added MATLAB v7.3/HDF5 import path using optional h5py.
+- Added hierarchical dataset inventory/selection.
+- Preserved dependency-free classic MAT reader.
+
+v0.4
+- Added dependency-free MATLAB .mat import for classic Level-5 v5/v6/v7 files.
+- Added MAT variable chooser and correct MATLAB column-major conversion.
+- Detects v7.3/HDF5 and unsupported MATLAB container types cleanly.
+
+Large CSV Matrix Editor v0.3
+
+Added:
+- Structural A1 formula rewrites for row/column insert and delete.
+- Range-aware structural handling so ranges expand/shrink correctly.
+- #REF! generation for deleted scalar references.
+- Whole-file Find / Replace with case and whole-cell options.
+- Streaming Replace All with bounded undo snapshots.
+- Non-destructive single-column filtering.
+- Smart numeric/text ascending and descending sort.
+- Adjustable column widths.
+- AutoFit for the active column.
+- Frozen left columns.
+- Frozen row-number gutter and top header while scrolling.
+- Filter-aware keyboard navigation and base-row formula coordinates.
+
+Changed:
+- Add Column now inserts after the active column rather than only appending.
+- Structural edits are blocked while a filter is active.
+- Sorting clears undo history and warns when formulas exist.
+
+Retained:
+- SQLite-backed temporary working database.
+- Paged GUI rendering.
+- Excel-style rectangular copy/cut/paste and formula fill.
+- No third-party Python packages.
+
+Regression tested:
+- 600,000-row CSV import/save.
+- 600,000-row filtering.
+- Tail-row Find.
+- Structural formula rewrite and row/column round-trip tests.
+- GUI filter/freeze/resize/edit smoke test.
