@@ -1,0 +1,29 @@
+name: Publish v0.13
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v013.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ddc97a55edfbad69bc1fe474947083216dac5034
+      - name: Package verified release source
+        run: git archive --format=zip --output=Large_CSV_Matrix_Editor_v0_13.zip HEAD
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v0.13 >/dev/null 2>&1; then
+            echo "Release already exists; leaving it unchanged."
+            exit 0
+          fi
+          gh release create v0.13 Large_CSV_Matrix_Editor_v0_13.zip \
+            --target ddc97a55edfbad69bc1fe474947083216dac5034 \
+            --title "Large CSV Matrix Editor v0.13" \
+            --notes "Disk-backed undo/redo (100 operations), clipboard up to 1 million cells, indexed row navigation after structural edits, and virtual scrolling. Includes MATLAB import, engineering analysis, rainflow and Durability+. Extract the ZIP and run RUN_CSV_MATRIX_EDITOR.bat with Python 3 installed. MATLAB v7.3 requires optional h5py. Native Windows execution remains unverified."
