@@ -221,3 +221,7 @@ Validation: 15 unittest tests passed under Linux/Xvfb, including 1,100,001-row G
 - Undo/redo restores cell data and headers, not the previous view/selection or exact column widths. It clears any active filter. Saving continues to export CSV data, not the journal.
 
 Validation: 14 existing non-virtual regression tests and three new disk history tests passed under Linux; the existing million-row virtual grid test passed separately. The history tests cover 120,001-row fill and clipboard operations with undo, row/column structure, expansion, sort, redo-branch invalidation, and transaction rollback. Native Windows execution and independent subagent review remain unverified. No new third-party dependencies for CSV/history; HDF5 MAT import still requires optional h5py.
+
+
+### Context menus
+Right-click a row number for insert above/below or delete row; right-click a column header for insert left/right or delete column. Right-click a cell for both sets. Structural commands target the clicked row/column, not a previous selection. Clear any active filter to enable structural changes. Undo/redo and formula reference rewrites use the existing history backend.

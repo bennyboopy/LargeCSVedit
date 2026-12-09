@@ -1345,6 +1345,7 @@ class SpreadsheetCanvas(ttk.Frame):
         self.columnconfigure(0, weight=1)
 
         self.canvas.bind("<Button-1>", self.on_click)
+        self.canvas.bind("<Button-3>", self.on_context_menu)
         self.canvas.bind("<B1-Motion>", self.on_drag)
         self.canvas.bind("<Double-1>", self.on_double_click)
         self.canvas.bind("<MouseWheel>", self.on_mousewheel)
@@ -1582,6 +1583,66 @@ class SpreadsheetCanvas(ttk.Frame):
             self.app.update_formula_bar()
             self.draw_selection()
             self.canvas.focus_set()
+
+    def on_context_menu(self, event):
+        # Resolve the clicked cell through the same frozen/virtual coordinate
+        # mapping as left-click. Never apply edits to a stale selection.
+        app = self.app
+        if not app.db.conn or app.cell_editor is not None:
+            return "break"
+        pos = self.coords_to_cell(event, allow_header=True)
+        if pos is None or pos == (-1, -1):
+            return "break"
+        row, col = pos
+        if row >= 0:
+            app.active_row = row
+        elif app.page_rows:
+            app.active_row = app.page_rows[0][3]
+        else:
+            app.active_row = None
+        if col >= 0:
+            app.active_col = col
+        else:
+            app.active_col = 0
+        app.sel_anchor = app.sel_end = (
+            (app.active_row, app.active_col)
+            if app.active_row is not None and app.db.headers else None
+        )
+        app.update_formula_bar()
+        self.draw_selection()
+        self.canvas.focus_set()
+
+        previous = getattr(self, "_context_menu", None)
+        if previous is not None:
+            previous.destroy()
+        menu = self._context_menu = tk.Menu(self.canvas, tearoff=False)
+        state = "disabled" if app.filter_spec else "normal"
+        if row >= 0:
+            menu.add_command(label=f"Insert row above {row + 1:,}",
+                             command=lambda: app.add_row(before=True), state=state)
+            menu.add_command(label=f"Insert row below {row + 1:,}",
+                             command=app.add_row, state=state)
+            menu.add_command(label=f"Delete row {row + 1:,}",
+                             command=app.delete_row, state=state)
+        if row >= 0 and col >= 0:
+            menu.add_separator()
+        if col >= 0:
+            letter = excel_col_name(col)
+            menu.add_command(label=f"Insert column left of {letter}",
+                             command=lambda: app.add_column(before=True), state=state)
+            menu.add_command(label=f"Insert column right of {letter}",
+                             command=app.add_column, state=state)
+            menu.add_command(label=f"Delete column {letter}",
+                             command=app.delete_column, state=state)
+        if app.filter_spec:
+            menu.add_separator()
+            menu.add_command(label="Clear filter to enable structural edits",
+                             command=app.clear_filter)
+        try:
+            menu.tk_popup(event.x_root, event.y_root)
+        finally:
+            menu.grab_release()
+        return "break"
 
     def on_drag(self, event):
         if self.app.filter_spec:
@@ -2979,10 +3040,10 @@ class CsvEditorApp(tk.Tk):
                 last_ui[0] = now
         return progress
 
-    def add_row(self):
+    def add_row(self, before=False):
         if not self.db.conn or not self.structural_edit_allowed():
             return
-        index = self.db.row_count() if self.active_row is None else self.active_row + 1
+        index = self.db.row_count() if self.active_row is None else self.active_row + (0 if before else 1)
         try:
             self.set_busy(True, f"Inserting row {index + 1:,} and updating formulas...")
             self.db.rewrite_formulas("row", index, "insert", progress=self._formula_progress("Updating row references"))
@@ -3035,13 +3096,13 @@ class CsvEditorApp(tk.Tk):
         finally:
             self.set_busy(False)
 
-    def add_column(self):
+    def add_column(self, before=False):
         if not self.db.conn or not self.structural_edit_allowed():
             return
         name = simpledialog.askstring(APP_NAME, "New column name (blank = automatic):", parent=self)
         if name is None:
             return
-        idx = min(len(self.db.headers), self.active_col + 1 if self.db.headers else 0)
+        idx = min(len(self.db.headers), self.active_col + (0 if before else 1) if self.db.headers else 0)
         try:
             self.set_busy(True, f"Inserting column {excel_col_name(idx)} and updating formulas...")
             self.db.insert_column(idx, name)

@@ -1,3 +1,7 @@
+v0.13 - context menu update
+- Right-click row numbers, column headers or cells to insert/delete rows and columns.
+- Added before/after insertion choices using existing formula rewrites and disk history.
+
 v0.13
 - Added transaction-scoped disk-backed undo/redo for ordinary, bulk and structural edits.
 - Up to 100 operations retained in the temporary SQLite database.
