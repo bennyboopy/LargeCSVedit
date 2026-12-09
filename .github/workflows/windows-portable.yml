@@ -1,0 +1,49 @@
+name: Windows portable executable
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/windows-portable.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Build portable folder
+        shell: cmd
+        run: call BUILD_WINDOWS.bat
+      - name: Smoke test packaged GUI
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "$PWD/dist/LargeCSVedit/LargeCSVedit.exe" -PassThru
+          try {
+            Start-Sleep -Seconds 8
+            $p.Refresh()
+            if ($p.HasExited) { throw "Executable exited during startup: $($p.ExitCode)" }
+            if ($p.MainWindowHandle -eq 0) { throw "No GUI window detected" }
+          } finally {
+            if (!$p.HasExited) { Stop-Process -Id $p.Id -Force }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LargeCSVedit-Windows-x64
+          path: dist/LargeCSVedit_v0.13_Windows_x64.zip
+          if-no-files-found: error
+      - name: Publish Windows asset
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view v0.13 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create v0.13 --target ddc97a55edfbad69bc1fe474947083216dac5034 --title "Large CSV Matrix Editor v0.13" --notes "Portable Windows x64 build and Python source. Extract the entire executable folder before running."
+            if ($LASTEXITCODE -ne 0) { throw "Release creation failed" }
+          }
+          gh release upload v0.13 dist/LargeCSVedit_v0.13_Windows_x64.zip
+          if ($LASTEXITCODE -ne 0) { throw "Release asset upload failed (existing assets are not overwritten)" }
