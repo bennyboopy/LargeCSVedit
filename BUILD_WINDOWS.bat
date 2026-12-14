@@ -11,16 +11,16 @@ set "PY=.build-venv\Scripts\python.exe"
 if errorlevel 1 goto fail
 "%PY%" -m pip install -r requirements-build.txt
 if errorlevel 1 goto fail
-"%PY%" -m PyInstaller --noconfirm --clean --onedir --windowed --name LargeCSVedit --hidden-import engineering --hidden-import rainflow_tool --hidden-import fatigue_plus --hidden-import matlab_alignment --collect-all h5py csv_matrix_editor.py
+"%PY%" -m PyInstaller --noconfirm --clean --onedir --windowed --name LargeCSVedit --hidden-import engineering --hidden-import rainflow_tool --hidden-import fatigue_plus --hidden-import matlab_alignment --hidden-import excel_ui --collect-all h5py csv_matrix_editor.py
 if errorlevel 1 goto fail
 copy /y README.md dist\LargeCSVedit\README.md >nul
 if errorlevel 1 goto fail
 copy /y CHANGELOG.txt dist\LargeCSVedit\CHANGELOG.txt >nul
 if errorlevel 1 goto fail
-"%PY%" -c "import shutil; shutil.make_archive('dist/LargeCSVedit_v0.13_Windows_x64','zip','dist','LargeCSVedit')"
+"%PY%" -c "import shutil; shutil.make_archive('dist/LargeCSVedit_v0.14_Windows_x64','zip','dist','LargeCSVedit')"
 if errorlevel 1 goto fail
 echo Build complete: dist\LargeCSVedit\LargeCSVedit.exe
-echo ZIP: dist\LargeCSVedit_v0.13_Windows_x64.zip
+echo ZIP: dist\LargeCSVedit_v0.14_Windows_x64.zip
 exit /b 0
 :fail
 echo Build failed. Review the output above.
