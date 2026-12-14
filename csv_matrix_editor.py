@@ -21,7 +21,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 
 APP_NAME = "Large CSV Matrix Editor"
-APP_VERSION = "0.22"
+APP_VERSION = "0.23"
 PAGE_SIZE_DEFAULT = 250
 MAX_FORMULA_DEPTH = 30
 UNDO_CELL_LIMIT = 100_000
@@ -1371,7 +1371,8 @@ class SpreadsheetCanvas(ttk.Frame):
         if self.app.cell_editor is not None: return
         if self.app.virtual_mode:
             if args[0] == "moveto":
-                self.queue_offset(int(float(args[1])*self.app._view_total))
+                n=self.app.effective_frozen_rows()
+                self.queue_offset(n+int(float(args[1])*(self.app._view_total-n)))
             elif args[0] == "scroll":
                 self.scroll_virtual(int(args[1])*(self.app.page_size if args[2]=="pages" else 1))
             return
@@ -1392,11 +1393,14 @@ class SpreadsheetCanvas(ttk.Frame):
     def update_virtual_bar(self):
         total = getattr(self.app,"_view_total",0)
         if not total: self.ybar.set(0,1); return
-        self.ybar.set(self.app.page_offset/total,min(1,(self.app.page_offset+len(self.app.page_rows))/total))
+        n=self.app.effective_frozen_rows()
+        remaining=max(1,total-n)
+        self.ybar.set(max(0,(self.app.page_offset-n)/remaining),min(1,(self.app.page_offset-n+len(self.app.page_rows)-n)/remaining))
 
     def queue_offset(self, offset):
         if self.app.cell_editor is not None or not self.app.db.conn: return
-        self._pending_offset = max(0,min(offset,max(0,self.app._view_total-self.app.page_size)))
+        n=self.app.effective_frozen_rows()
+        self._pending_offset = max(n,min(offset,max(n,self.app._view_total-self.app.page_size)))
         if self._scroll_job is None: self._scroll_job=self.after(25,self.flush_offset)
 
     def flush_offset(self):
@@ -1454,6 +1458,11 @@ class SpreadsheetCanvas(ttk.Frame):
         if not self.canvas.winfo_exists():
             return
         self.draw_frozen_overlay()
+        self.canvas.delete("row_freeze_separator")
+        n=self.app.effective_frozen_rows()
+        if n:
+            y=HEADER_HEIGHT+n*ROW_HEIGHT
+            self.canvas.create_line(self.canvas.canvasx(0),y,self.canvas.canvasx(self.canvas.winfo_width()),y,fill="#52779b",width=2,tags="row_freeze_separator")
         self.draw_selection()
 
     def draw_frozen_overlay(self):
@@ -2109,6 +2118,9 @@ class CsvEditorApp(tk.Tk):
         finally:
             self.set_busy(False)
 
+    _freeze_header_height = HEADER_HEIGHT
+    _freeze_row_height = ROW_HEIGHT
+
     def refresh_page(self):
         if not self.db.conn:
             return
@@ -2120,6 +2132,8 @@ class CsvEditorApp(tk.Tk):
         self._view_total = view_total
         if self.virtual_mode:
             self.page_size=max(1,(self.grid.canvas.winfo_height()-HEADER_HEIGHT)//ROW_HEIGHT)
+        frozen = self.effective_frozen_rows(self.page_size, base_total) if self.virtual_mode else 0
+        self.page_size -= frozen
         if base_total == 0 or view_total == 0:
             self.page_rows = []
             self.page_offset = 0
@@ -2130,7 +2144,7 @@ class CsvEditorApp(tk.Tk):
             return
         self.page_offset = max(0, min(self.page_offset, view_total - 1))
         if self.virtual_mode:
-            self.page_offset=min(self.page_offset,max(0,view_total-self.page_size))
+            self.page_offset=max(frozen,min(self.page_offset,max(frozen,view_total-self.page_size)))
         else:
             self.page_offset = (self.page_offset // self.page_size) * self.page_size
         if self.filter_spec:
@@ -2138,8 +2152,10 @@ class CsvEditorApp(tk.Tk):
         else:
             base_rows = self.db.fetch_page(self.page_offset, self.page_size)
             self.page_rows = [(rid, sk, vals, self.page_offset + i) for i, (rid, sk, vals) in enumerate(base_rows)]
+            if frozen:
+                self.page_rows = [(rid, sk, vals, i) for i,(rid,sk,vals) in enumerate(self.db.fetch_page(0,frozen))] + self.page_rows
         start = self.page_offset + 1
-        end = min(self.page_offset + len(self.page_rows), view_total)
+        end = min(self.page_offset + len(self.page_rows)-frozen, view_total)
         if self.filter_spec:
             self.page_var.set(f"Filtered {start:,}–{end:,} of {view_total:,} matches ({base_total:,} total)")
         else:
@@ -2467,6 +2483,8 @@ class CsvEditorApp(tk.Tk):
             if not (self.page_offset <= pos < self.page_offset + self.page_size):
                 self.page_offset = (pos if pos < self.page_offset else pos-self.page_size+1) if self.virtual_mode else (pos // self.page_size) * self.page_size
                 self.refresh_page()
+        elif self.active_row < self.effective_frozen_rows():
+            return
         elif not (self.page_offset <= self.active_row < self.page_offset + self.page_size):
             self.page_offset = (self.active_row if self.active_row < self.page_offset else self.active_row-self.page_size+1) if self.virtual_mode else (self.active_row // self.page_size) * self.page_size
             self.refresh_page()
@@ -3238,6 +3256,9 @@ from workbook_refs import install as install_workbook_refs
 CsvEditorApp = install_workbook_refs(CsvEditorApp, CsvDatabase, globals())
 from background_save import install as install_background_save
 CsvEditorApp = install_background_save(CsvEditorApp)
+
+from completion_ui import install as install_completion_ui
+CsvEditorApp = install_completion_ui(CsvEditorApp, CsvDatabase)
 
 if __name__ == "__main__":
     if "--check-acquisition" in sys.argv:

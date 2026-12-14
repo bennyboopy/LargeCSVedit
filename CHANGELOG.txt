@@ -1,3 +1,9 @@
+v0.23
+- Virtual-grid frozen leading rows, freeze panes at active cell and persistent worksheet freeze settings.
+- Literal column validation, transactional rejection of invalid journaled changes and read-only audit.
+- Persist filter criteria in workbook and recovery snapshots.
+- Four new tests and extended million-row frozen-pane regression; 83 local passes, 4 optional skips.
+
 v0.22
 - Explicit cross-sheet A1 references, ranges, workbook-global @named ranges and cycle checks; conservative structural guard.
 - Cancellable atomic background workbook and CSV copy exports, recovery snapshot manager.

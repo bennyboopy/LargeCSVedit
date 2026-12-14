@@ -28,6 +28,11 @@ class VirtualGridTest(unittest.TestCase):
             self.assertFalse(app.virtual_mode); self.assertEqual(len(app.page_rows),100)
             app.page_size_combo.set('All rows'); app.change_page_size(); app.update()
             self.assertTrue(app.virtual_mode); self.assertLess(len(app.page_rows),100)
+            app.set_frozen_rows(3); app.goto_cell(1_100_000,1); app.update()
+            self.assertEqual([item[3] for item in app.page_rows[:3]],[0,1,2])
+            self.assertEqual(app.page_rows[-1][3],1_100_000)
+            self.assertLess(len(app.page_rows),100)
+            app.set_frozen_rows(0)
             app.filter_spec={'col':0,'op':'equals','value':'1100000','case':False}
             app.page_offset=0; app.refresh_page(); app.update()
             self.assertEqual(len(app.page_rows),1); self.assertEqual(app.page_rows[0][3],1_100_000)
