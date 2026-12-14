@@ -96,7 +96,7 @@ def shift_formula_refs(formula: str, row_delta: int, col_delta: int) -> str:
     return CELL_RE.sub(repl, formula)
 
 
-def structural_adjust_formula(formula: str, axis: str, index: int, operation: str) -> str:
+def structural_adjust_formula(formula: str, axis: str, index: int, operation: str, count=1) -> str:
     """Adjust A1 references for inserted/deleted rows or columns.
 
     Structural edits ignore $ anchors, matching spreadsheet behavior. Ranges are
@@ -108,6 +108,8 @@ def structural_adjust_formula(formula: str, axis: str, index: int, operation: st
     if axis not in ("row", "col") or operation not in ("insert", "delete"):
         raise ValueError("Bad structural adjustment")
 
+    if count < 1:
+        raise ValueError("Count must be positive")
     placeholders = {}
 
     def format_ref(col, row, col_abs, row_abs):
@@ -136,20 +138,18 @@ def structural_adjust_formula(formula: str, axis: str, index: int, operation: st
         invalid = False
         if operation == "insert":
             if index <= lo:
-                lo += 1
-                hi += 1
+                lo += count
+                hi += count
             elif lo < index <= hi:
-                hi += 1
-        else:  # delete
-            if index < lo:
-                lo -= 1
-                hi -= 1
-            elif index > hi:
-                pass
-            elif lo == hi:
+                hi += count
+        else:
+            end = index + count
+            overlap = max(0, min(hi + 1, end) - max(lo, index))
+            if overlap == hi - lo + 1:
                 invalid = True
             else:
-                hi -= 1
+                lo = lo - count if lo >= end else min(lo, index)
+                hi = hi - count if hi >= end else (index - 1 if hi >= index else hi)
 
         if invalid:
             replacement = "#REF!"
@@ -179,12 +179,12 @@ def structural_adjust_formula(formula: str, axis: str, index: int, operation: st
         coord = row if axis == "row" else col
         if operation == "insert":
             if coord >= index:
-                coord += 1
+                coord += count
         else:
-            if coord == index:
+            if index <= coord < index + count:
                 return "#REF!"
-            if coord > index:
-                coord -= 1
+            if coord >= index + count:
+                coord -= count
         if axis == "row":
             row = coord
         else:
@@ -1056,7 +1056,7 @@ class CsvDatabase:
             progress(done)
         return col_index
 
-    def rewrite_formulas(self, axis, index, operation, progress=None, capture=False):
+    def rewrite_formulas(self, axis, index, operation, progress=None, capture=False, count=1):
         """Rewrite formula references after a structural edit.
 
         Returns (changes, changed_formula_count). changes is a list of
@@ -1075,7 +1075,7 @@ class CsvDatabase:
             changed = False
             for i, value in enumerate(values):
                 if isinstance(value, str) and value.startswith("="):
-                    new_value = structural_adjust_formula(value, axis, int(index), operation)
+                    new_value = structural_adjust_formula(value, axis, int(index), operation, count)
                     if new_value != value:
                         values[i] = new_value
                         changed = True
@@ -1594,46 +1594,47 @@ class SpreadsheetCanvas(ttk.Frame):
         if pos is None or pos == (-1, -1):
             return "break"
         row, col = pos
-        if row >= 0:
-            app.active_row = row
-        elif app.page_rows:
-            app.active_row = app.page_rows[0][3]
-        else:
-            app.active_row = None
-        if col >= 0:
-            app.active_col = col
-        else:
-            app.active_col = 0
-        app.sel_anchor = app.sel_end = (
-            (app.active_row, app.active_col)
-            if app.active_row is not None and app.db.headers else None
-        )
+        rect = app.normalized_selection()
+        keep = rect is not None and (row < 0 or rect[0] <= row <= rect[2]) and (col < 0 or rect[1] <= col <= rect[3])
+        if not keep:
+            app.active_row = row if row >= 0 else (app.page_rows[0][3] if app.page_rows else None)
+            app.active_col = max(0, col)
+            app.sel_anchor = app.sel_end = (
+                (app.active_row, app.active_col)
+                if app.active_row is not None and app.db.headers else None
+            )
+        rect = app.normalized_selection()
         app.update_formula_bar()
         self.draw_selection()
         self.canvas.focus_set()
-
         previous = getattr(self, "_context_menu", None)
         if previous is not None:
             previous.destroy()
         menu = self._context_menu = tk.Menu(self.canvas, tearoff=False)
         state = "disabled" if app.filter_spec else "normal"
         if row >= 0:
-            menu.add_command(label=f"Insert row above {row + 1:,}",
-                             command=lambda: app.add_row(before=True), state=state)
-            menu.add_command(label=f"Insert row below {row + 1:,}",
-                             command=app.add_row, state=state)
-            menu.add_command(label=f"Delete row {row + 1:,}",
-                             command=app.delete_row, state=state)
+            lo, hi = (rect[0], rect[2]) if rect else (row, row)
+            n = hi - lo + 1
+            if n == 1:
+                labels = (f"Insert row above {lo+1:,}", f"Insert row below {hi+1:,}", f"Delete row {lo+1:,}")
+            else:
+                labels = (f"Insert {n:,} rows above {lo+1:,}", f"Insert {n:,} rows below {hi+1:,}", f"Delete rows {lo+1:,}–{hi+1:,}")
+            for label, index, op in zip(labels, (lo, hi+1, lo), ("insert","insert","delete")):
+                menu.add_command(label=label, state=state,
+                    command=lambda i=index,o=op,k=n: app.edit_structure_span("row", i, k, o))
         if row >= 0 and col >= 0:
             menu.add_separator()
         if col >= 0:
-            letter = excel_col_name(col)
-            menu.add_command(label=f"Insert column left of {letter}",
-                             command=lambda: app.add_column(before=True), state=state)
-            menu.add_command(label=f"Insert column right of {letter}",
-                             command=app.add_column, state=state)
-            menu.add_command(label=f"Delete column {letter}",
-                             command=app.delete_column, state=state)
+            lo, hi = (rect[1], rect[3]) if rect else (col,col)
+            n = hi-lo+1
+            a,b = excel_col_name(lo),excel_col_name(hi)
+            if n == 1:
+                labels = (f"Insert column left of {a}", f"Insert column right of {b}", f"Delete column {a}")
+            else:
+                labels = (f"Insert {n:,} columns left of {a}", f"Insert {n:,} columns right of {b}", f"Delete columns {a}–{b}")
+            for label,index,op in zip(labels,(lo,hi+1,lo),("insert","insert","delete")):
+                menu.add_command(label=label,state=state,
+                    command=lambda i=index,o=op,k=n: app.edit_structure_span("col",i,k,o))
         if app.filter_spec:
             menu.add_separator()
             menu.add_command(label="Clear filter to enable structural edits",
@@ -3039,6 +3040,73 @@ class CsvEditorApp(tk.Tk):
                 self.update_idletasks()
                 last_ui[0] = now
         return progress
+
+    def edit_structure_span(self, axis, index, count, operation):
+        if not self.db.conn or not self.structural_edit_allowed():
+            return
+        db = self.db
+        total = db.row_count() if axis == "row" else len(db.headers)
+        if count < 1 or index < 0 or index > total or (operation == "delete" and index + count > total):
+            return
+        # Keep existing single-column naming dialog and single-row behavior.
+        if count == 1:
+            if axis == "row":
+                self.active_row = index if operation == "delete" or index < total else (total-1 if total else None)
+                if operation == "delete": return self.delete_row()
+                return self.add_row(before=index < total)
+            self.active_col = min(index, max(0,total-1))
+            if operation == "delete": return self.delete_column()
+            return self.add_column(before=index < total)
+        if operation == "delete" and axis == "col" and count == total:
+            messagebox.showinfo(APP_NAME, "Keep at least one column.", parent=self)
+            return
+        if not messagebox.askyesno(APP_NAME, f"{operation.title()} {count:,} {axis == 'row' and 'rows' or 'columns'}? This is one undoable operation.", parent=self):
+            return
+        def apply():
+            self.set_busy(True, f"{operation.title()} {count:,} {axis}s...")
+            try:
+                if axis == "row":
+                    db.rebalance_sort_keys()
+                    if operation == "delete":
+                        db.conn.execute("DELETE FROM rows WHERE sort_key >= ? AND sort_key < ?", (index,index+count))
+                        db.conn.execute("UPDATE rows SET sort_key=sort_key-? WHERE sort_key>=?",(count,index+count))
+                    else:
+                        db.conn.execute("UPDATE rows SET sort_key=sort_key+? WHERE sort_key>=?",(count,index))
+                        blank = json.dumps([""]*len(db.headers))
+                        db.conn.executemany("INSERT INTO rows(sort_key,data) VALUES (?,?)", ((float(i),blank) for i in range(index,index+count)))
+                    db.dense_keys = True
+                else:
+                    old_width = len(db.headers)
+                    cursor = db.conn.execute("SELECT id,data FROM rows ORDER BY id")
+                    while True:
+                        batch = cursor.fetchmany(1000)
+                        if not batch: break
+                        updates = []
+                        for rid, raw in batch:
+                            values = json.loads(raw)
+                            values.extend([""]*max(0,old_width-len(values)))
+                            if operation == "insert": values[index:index] = [""]*count
+                            else: del values[index:index+count]
+                            updates.append((json.dumps(values,ensure_ascii=False),rid))
+                        db.conn.executemany("UPDATE rows SET data=? WHERE id=?",updates)
+                    if operation == "insert":
+                        db.headers[index:index] = [excel_col_name(i) for i in range(index,index+count)]
+                    else:
+                        del db.headers[index:index+count]
+                db.rewrite_formulas(axis,index,operation,count=count,progress=self._formula_progress("Updating references"))
+                db.conn.commit()
+            finally:
+                self.set_busy(False)
+        # One atomic history transaction for the entire span.
+        def finish():
+            apply()
+            self.active_row = min(index if axis=="row" else (self.active_row or 0),db.row_count()-1) if db.row_count() else None
+            self.active_col = min(index if axis=="col" else self.active_col,max(0,len(db.headers)-1))
+            self.sel_anchor = self.sel_end = (self.active_row,self.active_col) if self.active_row is not None and db.headers else None
+            self.ensure_column_widths()
+            self.mark_modified()
+            self.refresh_page()
+        return self.history_edit(f"{operation.title()} {count} {axis}s",finish)
 
     def add_row(self, before=False):
         if not self.db.conn or not self.structural_edit_allowed():
