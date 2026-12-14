@@ -1,3 +1,8 @@
+v0.13 - Excel-style selection update
+- Full row/column header selection, Shift+click, header drag, corner select all, Shift+Space and Ctrl+A.
+- Insert arbitrary row/column quantities through context menus and Insert / Delete menu.
+- Contiguous ranges only; filtered views retain single-cell selection.
+
 v0.13 - context menu update
 - Right-click row numbers, column headers or cells to insert/delete rows and columns.
 - Added before/after insertion choices using existing formula rewrites and disk history.
