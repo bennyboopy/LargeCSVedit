@@ -1,3 +1,7 @@
+# LargeCSVedit v0.17 — Measurement acquisition and synchronization
+
+Open the new **Acquisition** menu for measurement formats, alignment, and channel management. Use the source launcher as before; optional formats need `requirements-acquisition.txt`, bundled by the portable build configuration. See ROADMAP.md for the development manual, clock semantics and validation limits. New imports and derived data always create separate worksheets, not destructive edits. Native optional-format fixtures are pending Windows CI; local tests passed for streaming CSV alignment, long-form channel processing, unit conversion and failure rollback. The following historical README sections document the previous features and versions.
+
 # Large CSV Matrix Editor v0.16 — advanced signal analysis
 
 Open **Analysis → Advanced signal analysis / NVH** for cross-correlation, coherence, STFT, peak and transient detection, angular resampling, order spectra, Campbell diagrams and order maps. Select a raw numeric signal, RPM or reference channel when required, base-row range and sampling rate or seconds channel. Calculations are read-only; CSV export retains full results. See ROADMAP.md for definitions, limits and the approved remaining queue. Order resampling is linear interpolation, not anti-alias filtering; use suitably band-limited measurements with strictly positive RPM. The legacy signal toolbox and original fatigue calculations remain available.

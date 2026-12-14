@@ -1,3 +1,9 @@
+v0.17 — Measurement acquisition and synchronization
+- Add Acquisition menu: MDF/MF4/TDMS channel inventory, long-form import, Parquet import/export (raw string cells), ASC/BLF raw frames with optional DBC decode.
+- Exact, nearest, linear and zero-order-hold alignment of CSV or imported measurement channels; reference, union and fixed-step grids; explicit clock offsets and tolerances.
+- Add CSV concatenation with file/sample provenance, channel extraction/stride decimation, clock diagnostics, dimension-checked unit conversion.
+- Stage imports into independent new worksheet databases, preserve source sheets, reject malformed input; optional adapter fixture tests in Windows CI.
+
 v0.16
 - Added advanced NVH analysis: lag/correlation, coherence, STFT, peaks, transient events, angular resampling, order spectra, Campbell and order maps.
 - Added read-only worker, bounded workloads, line/heatmap preview and atomic full-resolution CSV export.

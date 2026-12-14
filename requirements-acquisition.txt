@@ -1,0 +1,6 @@
+# Optional measurement format adapters; used by portable build and CI.
+pyarrow==19.0.1
+nptdms==1.10.0
+python-can==4.5.0
+cantools==40.2.1
+asammdf==8.4.0
