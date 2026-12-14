@@ -1,3 +1,9 @@
+v0.15
+- Native workbook snapshots, recovery, worksheet rename/duplicate.
+- Regex find/replace, stable multi-column sort, numeric series fill.
+- Background signal toolbox: FFT, PSD, filters, moving statistics, differentiation, integration.
+- Versioned roadmap and Windows regression workflow.
+
 v0.14
 - Excel-style header selection, Ctrl+click disjoint ranges, auto-scroll, drag resize, AutoFit, fill handle and keyboard fill.
 - Paste Special, view-only hide/unhide, independent worksheet tabs, atomic span operations.

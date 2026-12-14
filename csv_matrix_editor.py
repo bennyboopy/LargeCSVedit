@@ -21,7 +21,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 
 APP_NAME = "Large CSV Matrix Editor"
-APP_VERSION = "0.14"
+APP_VERSION = "0.15"
 PAGE_SIZE_DEFAULT = 250
 MAX_FORMULA_DEPTH = 30
 UNDO_CELL_LIMIT = 100_000
@@ -3221,6 +3221,11 @@ for _name,_label in [("replace_rect","Edit cells"),("bulk_transform","Bulk edit"
 
 from excel_ui import install as install_excel_ui
 CsvEditorApp, SpreadsheetCanvas = install_excel_ui(CsvEditorApp, SpreadsheetCanvas, globals())
+
+from workbook_ui import install as install_workbook_ui
+CsvEditorApp = install_workbook_ui(CsvEditorApp, CsvDatabase)
+from data_tools_ui import install as install_data_tools_ui
+CsvEditorApp = install_data_tools_ui(CsvEditorApp)
 
 if __name__ == "__main__":
     app = CsvEditorApp()

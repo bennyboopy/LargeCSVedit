@@ -1,0 +1,58 @@
+import tempfile, unittest, zipfile
+from pathlib import Path
+from unittest.mock import patch
+from csv_matrix_editor import CsvDatabase, CsvEditorApp
+from workbook import read_workbook, write_workbook
+
+class WorkbookTest(unittest.TestCase):
+    def test_roundtrip_and_atomic_failure(self):
+        db=CsvDatabase(); db.import_matrix_rows([['5','=A1*2'],['','α\nβ']],['Torque','Formula'])
+        other=CsvDatabase(); other.import_matrix_rows([['abc']],['Data'])
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                p=Path(d)/'test.lcwb'; write_workbook(p,[('Run',db,{'freeze':1}),('Notes',other,{})]); original=p.read_bytes()
+                sheets=read_workbook(p,CsvDatabase)
+                try:
+                    self.assertEqual(sheets[0][0],'Run'); self.assertEqual(sheets[0][1].get_row_by_display_index(1)[2],['','α\nβ']); self.assertEqual(sheets[0][1].get_row_by_display_index(0)[2][1],'=A1*2'); self.assertEqual(sheets[0][2],{'freeze':1}); self.assertIsNone(sheets[0][1].source_path)
+                finally:
+                    for _,x,_ in sheets:x.close()
+                with self.assertRaises(Exception):write_workbook(p,[('Bad',db,{'invalid':object()})])
+                self.assertEqual(p.read_bytes(),original)
+                bad=Path(d)/'bad.lcwb'
+                with zipfile.ZipFile(bad,'w') as z:z.writestr('manifest.json','{}')
+                with self.assertRaises(ValueError): read_workbook(bad,CsvDatabase)
+        finally:db.close();other.close()
+    def test_gui_workbook_recovery(self):
+        a=CsvEditorApp(); a.update()
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                a.recovery_dir=Path(d); a.recovery_path=Path(d)/'recovery.lcwb'
+                a.db.import_matrix_rows([['1','=A1+1'],['2','=A2+1']],['X','Y']); a.refresh_page(); a.goto_cell(0,0)
+                a.sheet_names[a._tab]='Run 1'; a.duplicate_sheet(); self.assertEqual(len(a.notebook.tabs()),2)
+                a.replace_rect(0,0,[['100']]); a.autosave_now(); self.assertTrue(a.recovery_path.exists())
+                path=Path(d)/'saved.lcwb'; a.workbook_path=str(path); self.assertTrue(a.save_workbook()); self.assertFalse(a.workspace_dirty())
+                self.assertTrue(a.load_workbook(path,confirm=False)); self.assertEqual(len(a.notebook.tabs()),2); self.assertEqual(a.raw_cell_by_position(0,0),'1')
+                t=a.notebook.tabs()[1]; a.notebook.select(t); a.switch_sheet(); self.assertEqual(a.raw_cell_by_position(0,0),'100'); self.assertEqual(a.raw_cell_by_position(0,1),'=A1+1')
+                a.replace_rect(0,0,[['200']]); self.assertTrue(a.workspace_dirty())
+                bad=Path(d)/'bad.lcwb'; bad.write_bytes(b'not zip')
+                with patch('tkinter.messagebox.showerror'): self.assertFalse(a.load_workbook(bad,confirm=False))
+                self.assertEqual(a.raw_cell_by_position(0,0),'200')
+        finally:
+            a.store_tab()
+            for state in a._tabs.values():state['db'].close()
+            a.destroy()
+    def test_view_metadata_roundtrip(self):
+        a=CsvEditorApp(); a.update()
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                a.db.import_matrix_rows([['1','2','3'],['4','5','6'],['7','8','9']],['A','B','C']); a.refresh_page()
+                a.goto_cell(0,1); a.hide_selection('col')
+                a.goto_cell(0,0); a.hide_selection('row')
+                p=Path(d)/'views.lcwb'; a.workbook_path=str(p); self.assertTrue(a.save_workbook())
+                self.assertTrue(a.load_workbook(p,confirm=False)); self.assertEqual(a.column_width(1),0); self.assertEqual(a.active_row,1); self.assertEqual(a.view_row_count(),2)
+                a.unhide('col'); a.unhide('row'); self.assertEqual(a.view_row_count(),3); self.assertGreater(a.column_width(1),0); self.assertEqual(a.raw_cell_by_position(0,1),'2')
+        finally:
+            a.store_tab()
+            for state in a._tabs.values():state['db'].close()
+            a.destroy()
+if __name__=='__main__':unittest.main()

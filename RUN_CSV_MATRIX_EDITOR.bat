@@ -2,8 +2,8 @@
 setlocal
 cd /d "%~dp0"
 
-REM Large CSV Matrix Editor v0.14 launcher
-REM No third-party Python packages are required.
+REM Large CSV Matrix Editor v0.15 launcher
+REM Core editing uses the standard library. Signal processing needs numpy and scipy.
 
 where pyw >nul 2>nul
 if %errorlevel%==0 (

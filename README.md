@@ -1,3 +1,7 @@
+# v0.15 additions
+
+See [ROADMAP.md](ROADMAP.md) for the current feature manual, implementation decisions, limitations and remaining development queue. File > Save workbook or Ctrl+Shift+S writes an `.lcwb` snapshot; use Recover workbook to open crash snapshots. Analysis > Signal processing toolbox requires NumPy and SciPy (included in the portable build). Edit > Regex find / replace and Fill numeric series; Data > Multi-column sort.
+
 # Large CSV Matrix Editor — v0.13
 
 A lightweight Windows desktop editor for large CSV and MATLAB matrices, with virtual scrolling, spreadsheet formulas, engineering signal analysis, rainflow counting and fatigue analysis. The working sheet and edit history use a temporary SQLite database. The viewport renders only visible rows and columns by default. Historical version notes below are retained for traceability; the newest version section supersedes older limits.
