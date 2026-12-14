@@ -1,3 +1,8 @@
+v0.14
+- Excel-style header selection, Ctrl+click disjoint ranges, auto-scroll, drag resize, AutoFit, fill handle and keyboard fill.
+- Paste Special, view-only hide/unhide, independent worksheet tabs, atomic span operations.
+- Six GUI regression tests and portable Windows v0.14 build configuration.
+
 v0.13 - Excel-style selection update
 - Full row/column header selection, Shift+click, header drag, corner select all, Shift+Space and Ctrl+A.
 - Insert arbitrary row/column quantities through context menus and Insert / Delete menu.
