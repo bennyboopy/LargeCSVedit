@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 
-REM Large CSV Matrix Editor v0.13 launcher
+REM Large CSV Matrix Editor v0.14 launcher
 REM No third-party Python packages are required.
 
 where pyw >nul 2>nul
