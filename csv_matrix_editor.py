@@ -21,7 +21,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 
 APP_NAME = "Large CSV Matrix Editor"
-APP_VERSION = "0.18"
+APP_VERSION = "0.19"
 PAGE_SIZE_DEFAULT = 250
 MAX_FORMULA_DEPTH = 30
 UNDO_CELL_LIMIT = 100_000
@@ -3232,6 +3232,9 @@ CsvEditorApp = install_measurement_ui(CsvEditorApp, CsvDatabase)
 
 from chart_ui import install as install_chart_ui
 CsvEditorApp = install_chart_ui(CsvEditorApp)
+
+from durability_ui import install as install_durability_ui
+CsvEditorApp = install_durability_ui(CsvEditorApp)
 
 if __name__ == "__main__":
     if "--check-acquisition" in sys.argv:

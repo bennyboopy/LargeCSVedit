@@ -1,3 +1,10 @@
+v0.19 — Advanced durability and reliability
+- Duration-weighted signed torque histogram and absolute exceedance; per-range and combined fatigue comparison with optional speed-derived distance, damage/hour and damage/mile.
+- Independent or explicitly continuous rainflow segment treatment, up to ten S-N models, damage by RPM/gear, stress-based fatigue for solid/hollow circular shafts with elastic Kt.
+- Miner-damage-equivalent fully reversed amplitude/count block tables with repeat and cycle reduction inputs; flags for target amplitude above source peak or ultimate limit.
+- Two-parameter Weibull MLE including right-censored specimens; B1/B10/B50/B90, failure quantiles.
+- Background read-only analysis, atomic CSV/JSON ZIP export, six targeted tests and Windows v0.19 build configuration.
+
 v0.18 — Interactive engineering charting
 - Add independent chart snapshot windows, line/scatter, left/right axes, toolbar navigation, linked X limits and nearest-original-sample cursors.
 - Viewport-dependent min/max line reduction with gap protection; scatter subsampling; labelled event markers.
