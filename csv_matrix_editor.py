@@ -21,7 +21,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 
 APP_NAME = "Large CSV Matrix Editor"
-APP_VERSION = "0.13"
+APP_VERSION = "0.14"
 PAGE_SIZE_DEFAULT = 250
 MAX_FORMULA_DEPTH = 30
 UNDO_CELL_LIMIT = 100_000
@@ -1345,7 +1345,6 @@ class SpreadsheetCanvas(ttk.Frame):
         self.columnconfigure(0, weight=1)
 
         self.canvas.bind("<Button-1>", self.on_click)
-        self.canvas.bind("<Button-3>", self.on_context_menu)
         self.canvas.bind("<B1-Motion>", self.on_drag)
         self.canvas.bind("<Double-1>", self.on_double_click)
         self.canvas.bind("<MouseWheel>", self.on_mousewheel)
@@ -1546,136 +1545,51 @@ class SpreadsheetCanvas(ttk.Frame):
             return None
         return row, col
 
-    def select_header(self, axis, target, extend=False):
-        app = self.app
-        if not app.db.conn or not app.db.headers or not app.db.row_count():
-            return
-        if app.filter_spec:
-            # Filtered views only support single-cell selection.
-            row = target if axis == "row" else (app.page_rows[0][3] if app.page_rows else None)
-            col = target if axis == "col" else 0
-            app.active_row, app.active_col = row, col
-            app.sel_anchor = app.sel_end = (row, col) if row is not None else None
-        else:
-            anchor = app.sel_anchor
-            if axis == "row":
-                first = anchor[0] if extend and anchor else target
-                app.sel_anchor = (first, 0)
-                app.sel_end = (target, len(app.db.headers)-1)
-                app.active_row, app.active_col = target, 0
-            else:
-                first = anchor[1] if extend and anchor else target
-                app.sel_anchor = (0, first)
-                app.sel_end = (app.db.row_count()-1, target)
-                app.active_row = app.page_rows[0][3] if app.page_rows else 0
-                app.active_col = target
-        app.update_formula_bar()
-        self.draw_selection()
-        self.canvas.focus_set()
-
     def on_click(self, event):
-        self._header_drag = None
         pos = self.coords_to_cell(event, allow_header=True)
         if pos is None:
             return
         row, col = pos
-        app = self.app
-        extend = bool(event.state & 0x0001) and not app.filter_spec
-        if row == -1 and col == -1:
-            app.select_all_cells()
-        elif row == -1 and col >= 0:
-            self._header_drag = "col"
-            self.select_header("col", col, extend)
-        elif col == -1 and row >= 0:
-            self._header_drag = "row"
-            self.select_header("row", row, extend)
-        elif row >= 0 and col >= 0:
-            if not extend or app.sel_anchor is None:
-                app.sel_anchor = (row, col)
-            app.sel_end = (row, col)
-            app.active_row, app.active_col = row, col
-            app.update_formula_bar()
+        if row == -1 and col >= 0:
+            self.app.active_col = col
+            if self.app.active_row is None and self.app.page_rows:
+                self.app.active_row = self.app.page_rows[0][3]
+            if self.app.active_row is not None:
+                self.app.sel_anchor = (self.app.active_row, col)
+                self.app.sel_end = self.app.sel_anchor
+            self.app.update_formula_bar()
+            self.draw_selection()
+            return
+        if col == -1 and row >= 0:
+            if not self.app.db.headers:
+                return
+            self.app.active_row, self.app.active_col = row, 0
+            self.app.sel_anchor = (row, 0)
+            self.app.sel_end = (row, 0) if self.app.filter_spec else (row, len(self.app.db.headers) - 1)
+            self.app.update_formula_bar()
+            self.draw_selection()
+            return
+        if row >= 0 and col >= 0:
+            if (event.state & 0x0001) and not self.app.filter_spec:
+                if self.app.sel_anchor is None:
+                    self.app.sel_anchor = (row, col)
+                self.app.sel_end = (row, col)
+                self.app.active_row, self.app.active_col = row, col
+            else:
+                self.app.active_row, self.app.active_col = row, col
+                self.app.sel_anchor = (row, col)
+                self.app.sel_end = (row, col)
+            self.app.update_formula_bar()
             self.draw_selection()
             self.canvas.focus_set()
-
-    def on_context_menu(self, event):
-        # Resolve the clicked cell through the same frozen/virtual coordinate
-        # mapping as left-click. Never apply edits to a stale selection.
-        app = self.app
-        if not app.db.conn or app.cell_editor is not None:
-            return "break"
-        pos = self.coords_to_cell(event, allow_header=True)
-        if pos is None or pos == (-1, -1):
-            return "break"
-        row, col = pos
-        rect = app.normalized_selection()
-        keep = rect is not None and (row < 0 or rect[0] <= row <= rect[2]) and (col < 0 or rect[1] <= col <= rect[3])
-        if not keep:
-            app.active_row = row if row >= 0 else (app.page_rows[0][3] if app.page_rows else None)
-            app.active_col = max(0, col)
-            app.sel_anchor = app.sel_end = (
-                (app.active_row, app.active_col)
-                if app.active_row is not None and app.db.headers else None
-            )
-        rect = app.normalized_selection()
-        app.update_formula_bar()
-        self.draw_selection()
-        self.canvas.focus_set()
-        previous = getattr(self, "_context_menu", None)
-        if previous is not None:
-            previous.destroy()
-        menu = self._context_menu = tk.Menu(self.canvas, tearoff=False)
-        state = "disabled" if app.filter_spec else "normal"
-        if row >= 0:
-            lo, hi = (rect[0], rect[2]) if rect else (row, row)
-            n = hi - lo + 1
-            if n == 1:
-                labels = (f"Insert row above {lo+1:,}", f"Insert row below {hi+1:,}", f"Delete row {lo+1:,}")
-            else:
-                labels = (f"Insert {n:,} rows above {lo+1:,}", f"Insert {n:,} rows below {hi+1:,}", f"Delete rows {lo+1:,}–{hi+1:,}")
-            for label, index, op in zip(labels, (lo, hi+1, lo), ("insert","insert","delete")):
-                menu.add_command(label=label, state=state,
-                    command=lambda i=index,o=op,k=n: app.edit_structure_span("row", i, k, o))
-            menu.add_command(label="Insert N rows above…",state=state,command=lambda i=lo:app.insert_quantity("row",True,i))
-            menu.add_command(label="Insert N rows below…",state=state,command=lambda i=hi+1:app.insert_quantity("row",False,i))
-        if row >= 0 and col >= 0:
-            menu.add_separator()
-        if col >= 0:
-            lo, hi = (rect[1], rect[3]) if rect else (col,col)
-            n = hi-lo+1
-            a,b = excel_col_name(lo),excel_col_name(hi)
-            if n == 1:
-                labels = (f"Insert column left of {a}", f"Insert column right of {b}", f"Delete column {a}")
-            else:
-                labels = (f"Insert {n:,} columns left of {a}", f"Insert {n:,} columns right of {b}", f"Delete columns {a}–{b}")
-            for label,index,op in zip(labels,(lo,hi+1,lo),("insert","insert","delete")):
-                menu.add_command(label=label,state=state,
-                    command=lambda i=index,o=op,k=n: app.edit_structure_span("col",i,k,o))
-            menu.add_command(label="Insert N columns left…",state=state,command=lambda i=lo:app.insert_quantity("col",True,i))
-            menu.add_command(label="Insert N columns right…",state=state,command=lambda i=hi+1:app.insert_quantity("col",False,i))
-        if app.filter_spec:
-            menu.add_separator()
-            menu.add_command(label="Clear filter to enable structural edits",
-                             command=app.clear_filter)
-        try:
-            menu.tk_popup(event.x_root, event.y_root)
-        finally:
-            menu.grab_release()
-        return "break"
 
     def on_drag(self, event):
         if self.app.filter_spec:
             return
-        axis = getattr(self, "_header_drag", None)
-        pos = self.coords_to_cell(event, allow_header=bool(axis))
+        pos = self.coords_to_cell(event)
         if pos is None or self.app.sel_anchor is None:
             return
         row, col = pos
-        if axis:
-            target = row if axis == "row" else col
-            if target >= 0:
-                self.select_header(axis, target, extend=True)
-            return
         self.app.active_row, self.app.active_col = row, col
         self.app.sel_end = (row, col)
         self.app.update_formula_bar()
@@ -1868,7 +1782,7 @@ class CsvEditorApp(tk.Tk):
         filemenu = group("File", [("Open CSV…", self.open_csv), ("Import MATLAB…", self.open_matlab), ("Save", self.save_csv), ("Save As…", self.save_as), ("-", None), ("Exit", self.on_close)])
         filemenu.insert_checkbutton(2, label="First CSV row is header", variable=self.has_header_var)
         group("Edit", [("Undo",self.undo),("Redo",self.redo),("-",None),("Cut",self.cut_selection),("Copy",self.copy_selection),("Paste",self.paste_selection),("Clear cells",self.clear_selection),("Fill down",self.fill_down),("Fill right",self.fill_right),("Find / Replace…",self.find_replace_dialog)])
-        group("Insert / Delete", [("Add row",self.add_row),("Delete row",self.delete_row),("Add column",self.add_column),("Delete column",self.delete_column),("Insert N rows above…",lambda:self.insert_quantity("row",True)),("Insert N rows below…",lambda:self.insert_quantity("row",False)),("Insert N columns left…",lambda:self.insert_quantity("col",True)),("Insert N columns right…",lambda:self.insert_quantity("col",False))])
+        group("Insert / Delete", [("Add row",self.add_row),("Delete row",self.delete_row),("Add column",self.add_column),("Delete column",self.delete_column)])
         group("Data", [("Filter…",self.filter_dialog),("Clear filter",self.clear_filter),("Sort ascending",lambda:self.sort_active_column(False)),("Sort descending",lambda:self.sort_active_column(True))])
         view = group("View", [("Go to cell…",self.goto_cell_dialog),("Select entire column",self.select_entire_column),("Column width…",self.set_column_width_dialog),("AutoFit column",self.autofit_active_column),("Freeze columns…",self.freeze_columns_dialog),("Display diagnostics…",self.display_diagnostics)])
         view.add_checkbutton(label="Display formula results",variable=self.show_formula_values_var,command=self.refresh_page)
@@ -1912,8 +1826,6 @@ class CsvEditorApp(tk.Tk):
         self.grid.canvas.bind("<Delete>", lambda e: (self.clear_selection(), "break")[1])
 
         self.grid.canvas.bind("<Control-space>",lambda e:(self.select_entire_column(),"break")[1])
-        self.grid.canvas.bind("<Shift-space>",lambda e:(self.select_entire_row(),"break")[1])
-        self.grid.canvas.bind("<Control-a>",lambda e:(self.select_all_cells(),"break")[1])
         self.bind("<Control-s>",lambda e:(self.save_csv(),"break")[1])
         self.bind("<Control-o>",lambda e:(self.open_csv(),"break")[1])
         status = ttk.Frame(self, padding=(6, 3, 6, 6))
@@ -2614,27 +2526,6 @@ class CsvEditorApp(tk.Tk):
         db_bytes=sum(os.path.getsize(str(self.db.db_path)+suffix) for suffix in ("","-wal","-shm") if os.path.exists(str(self.db.db_path)+suffix))
         messagebox.showinfo(APP_NAME,f"Mode: {'Virtual' if self.virtual_mode else 'Paged'}\nRows loaded: {len(self.page_rows):,}\nCanvas objects: {len(self.grid.canvas.find_all()):,}\nWorking database: {db_bytes/1048576:.1f} MiB\nIndexed row lookup: {'Yes' if self.db.dense_keys else 'Offset fallback'}",parent=self)
 
-    def select_entire_row(self):
-        if self.active_row is not None:
-            if self.filter_spec:
-                messagebox.showinfo(APP_NAME,"Clear the filter before selecting an entire row.",parent=self)
-                return
-            self.grid.select_header("row",self.active_row)
-
-    def select_all_cells(self):
-        if not self.db.conn or not self.db.headers or not self.db.row_count():
-            return
-        if self.filter_spec:
-            messagebox.showinfo(APP_NAME,"Clear the filter before selecting all cells.",parent=self)
-            return
-        self.sel_anchor = (0,0)
-        self.sel_end = (self.db.row_count()-1,len(self.db.headers)-1)
-        if self.active_row is None:
-            self.active_row = 0
-        self.grid.draw_selection()
-        self.update_status_selection()
-        self.grid.canvas.focus_set()
-
     def select_entire_column(self):
         if not self.db.conn or not self.db.headers or not self.db.row_count(): return
         if self.filter_spec:
@@ -3088,88 +2979,6 @@ class CsvEditorApp(tk.Tk):
                 last_ui[0] = now
         return progress
 
-    def insert_quantity(self, axis, before=True, index=None):
-        if not self.db.conn or not self.structural_edit_allowed():
-            return
-        rect = self.normalized_selection()
-        if index is None:
-            if rect:
-                low, high = (rect[0],rect[2]) if axis=="row" else (rect[1],rect[3])
-                index = low if before else high+1
-            else:
-                index = self.db.row_count() if axis=="row" else len(self.db.headers)
-        noun = "rows" if axis=="row" else "columns"
-        count = simpledialog.askinteger(APP_NAME, f"Number of {noun} to insert:", minvalue=1, parent=self)
-        if count is not None:
-            self.edit_structure_span(axis,index,count,"insert")
-
-    def edit_structure_span(self, axis, index, count, operation):
-        if not self.db.conn or not self.structural_edit_allowed():
-            return
-        db = self.db
-        total = db.row_count() if axis == "row" else len(db.headers)
-        if count < 1 or index < 0 or index > total or (operation == "delete" and index + count > total):
-            return
-        # Keep existing single-column naming dialog and single-row behavior.
-        if count == 1:
-            if axis == "row":
-                self.active_row = index if operation == "delete" or index < total else (total-1 if total else None)
-                if operation == "delete": return self.delete_row()
-                return self.add_row(before=index < total)
-            self.active_col = min(index, max(0,total-1))
-            if operation == "delete": return self.delete_column()
-            return self.add_column(before=index < total)
-        if operation == "delete" and axis == "col" and count == total:
-            messagebox.showinfo(APP_NAME, "Keep at least one column.", parent=self)
-            return
-        if not messagebox.askyesno(APP_NAME, f"{operation.title()} {count:,} {axis == 'row' and 'rows' or 'columns'}? This is one undoable operation.", parent=self):
-            return
-        def apply():
-            self.set_busy(True, f"{operation.title()} {count:,} {axis}s...")
-            try:
-                if axis == "row":
-                    db.rebalance_sort_keys()
-                    if operation == "delete":
-                        db.conn.execute("DELETE FROM rows WHERE sort_key >= ? AND sort_key < ?", (index,index+count))
-                        db.conn.execute("UPDATE rows SET sort_key=sort_key-? WHERE sort_key>=?",(count,index+count))
-                    else:
-                        db.conn.execute("UPDATE rows SET sort_key=sort_key+? WHERE sort_key>=?",(count,index))
-                        blank = json.dumps([""]*len(db.headers))
-                        db.conn.executemany("INSERT INTO rows(sort_key,data) VALUES (?,?)", ((float(i),blank) for i in range(index,index+count)))
-                    db.dense_keys = True
-                else:
-                    old_width = len(db.headers)
-                    cursor = db.conn.execute("SELECT id,data FROM rows ORDER BY id")
-                    while True:
-                        batch = cursor.fetchmany(1000)
-                        if not batch: break
-                        updates = []
-                        for rid, raw in batch:
-                            values = json.loads(raw)
-                            values.extend([""]*max(0,old_width-len(values)))
-                            if operation == "insert": values[index:index] = [""]*count
-                            else: del values[index:index+count]
-                            updates.append((json.dumps(values,ensure_ascii=False),rid))
-                        db.conn.executemany("UPDATE rows SET data=? WHERE id=?",updates)
-                    if operation == "insert":
-                        db.headers[index:index] = [excel_col_name(i) for i in range(index,index+count)]
-                    else:
-                        del db.headers[index:index+count]
-                db.rewrite_formulas(axis,index,operation,count=count,progress=self._formula_progress("Updating references"))
-                db.conn.commit()
-            finally:
-                self.set_busy(False)
-        # One atomic history transaction for the entire span.
-        def finish():
-            apply()
-            self.active_row = min(index if axis=="row" else (self.active_row or 0),db.row_count()-1) if db.row_count() else None
-            self.active_col = min(index if axis=="col" else self.active_col,max(0,len(db.headers)-1))
-            self.sel_anchor = self.sel_end = (self.active_row,self.active_col) if self.active_row is not None and db.headers else None
-            self.ensure_column_widths()
-            self.mark_modified()
-            self.refresh_page()
-        return self.history_edit(f"{operation.title()} {count} {axis}s",finish)
-
     def add_row(self, before=False):
         if not self.db.conn or not self.structural_edit_allowed():
             return
@@ -3409,6 +3218,9 @@ def _journal_method(name,label):
 for _name,_label in [("replace_rect","Edit cells"),("bulk_transform","Bulk edit"),("add_row","Insert row"),("delete_row","Delete row"),("add_column","Insert column"),("delete_column","Delete column"),("rename_column","Rename column"),("sort_active_column","Sort")]:
     _journal_method(_name,_label)
 
+
+from excel_ui import install as install_excel_ui
+CsvEditorApp, SpreadsheetCanvas = install_excel_ui(CsvEditorApp, SpreadsheetCanvas, globals())
 
 if __name__ == "__main__":
     app = CsvEditorApp()
