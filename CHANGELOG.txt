@@ -1,3 +1,8 @@
+v0.20
+- Added batch analysis templates, ordered signal/scale/statistics/fatigue/export steps, validation, presets and save/load JSON.
+- Background sequential CSV processing with independent file isolation, cancellation, source hashes, per-file outputs and HTML/JSON manifests.
+- Added four batch engine tests and one GUI test. Updated Windows portable workflow and documentation.
+
 v0.19 — Advanced durability and reliability
 - Duration-weighted signed torque histogram and absolute exceedance; per-range and combined fatigue comparison with optional speed-derived distance, damage/hour and damage/mile.
 - Independent or explicitly continuous rainflow segment treatment, up to ten S-N models, damage by RPM/gear, stress-based fatigue for solid/hollow circular shafts with elastic Kt.
