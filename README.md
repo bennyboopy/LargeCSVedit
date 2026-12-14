@@ -1,6 +1,10 @@
+# Large CSV Matrix Editor v0.16 — advanced signal analysis
+
+Open **Analysis → Advanced signal analysis / NVH** for cross-correlation, coherence, STFT, peak and transient detection, angular resampling, order spectra, Campbell diagrams and order maps. Select a raw numeric signal, RPM or reference channel when required, base-row range and sampling rate or seconds channel. Calculations are read-only; CSV export retains full results. See ROADMAP.md for definitions, limits and the approved remaining queue. Order resampling is linear interpolation, not anti-alias filtering; use suitably band-limited measurements with strictly positive RPM. The legacy signal toolbox and original fatigue calculations remain available.
+
 # v0.15 additions
 
-See [ROADMAP.md](ROADMAP.md) for the current feature manual, implementation decisions, limitations and remaining development queue. File > Save workbook or Ctrl+Shift+S writes an `.lcwb` snapshot; use Recover workbook to open crash snapshots. Analysis > Signal processing toolbox requires NumPy and SciPy (included in the portable build). Edit > Regex find / replace and Fill numeric series; Data > Multi-column sort.
+See [ROADMAP.md](ROADMAP.md) for the current feature manual, implementation decisions, limitations and remaining development queue. File > Save workbook writes an `.lcwb` snapshot; use Recover workbook to open crash snapshots. Analysis > Signal processing toolbox requires `numpy` and `scipy` (included in the portable build). Edit > Regex find / replace and Fill numeric series; Data > Multi-column sort.
 
 # Large CSV Matrix Editor — v0.13
 
@@ -225,10 +229,6 @@ Validation: 15 unittest tests passed under Linux/Xvfb, including 1,100,001-row G
 - Undo/redo restores cell data and headers, not the previous view/selection or exact column widths. It clears any active filter. Saving continues to export CSV data, not the journal.
 
 Validation: 14 existing non-virtual regression tests and three new disk history tests passed under Linux; the existing million-row virtual grid test passed separately. The history tests cover 120,001-row fill and clipboard operations with undo, row/column structure, expansion, sort, redo-branch invalidation, and transaction rollback. Native Windows execution and independent subagent review remain unverified. No new third-party dependencies for CSV/history; HDF5 MAT import still requires optional h5py.
-
-
-### Context menus
-Right-click a row number for insert above/below or delete row; right-click a column header for insert left/right or delete column. Right-click a cell for both sets. Structural commands target the clicked row/column, not a previous selection. Clear any active filter to enable structural changes. Undo/redo and formula reference rewrites use the existing history backend.
 
 
 ## v0.14 — Excel-style interaction

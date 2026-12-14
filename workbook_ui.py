@@ -26,6 +26,8 @@ def install(Base, DB):
             analysis=next(self.nametowidget(bar.entrycget(i,'menu')) for i in range(bar.index('end')+1) if bar.type(i)=='cascade' and bar.entrycget(i,'label')=='Analysis')
             from signal_tools import open_tool
             analysis.add_command(label='Signal processing toolbox…',command=lambda:open_tool(self))
+            from advanced_signal_ui import open_tool as advanced_tool
+            analysis.add_command(label='Advanced signal analysis / NVH…',command=lambda:advanced_tool(self))
             self.bind("<Control-Shift-S>",lambda e:(self.save_workbook(),"break")[1])
             menu.add_separator()
             for label,fn in [('Open workbook…',self.open_workbook),('Save workbook…',self.save_workbook),('Save workbook as…',lambda:self.save_workbook(as_new=True)),('Rename worksheet…',self.rename_sheet),('Duplicate worksheet',self.duplicate_sheet),('Recover workbook…',self.recover_workbook),('Write recovery snapshot now',self.autosave_now),('Toggle automatic recovery',self.toggle_recovery)]:

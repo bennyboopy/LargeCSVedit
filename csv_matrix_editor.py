@@ -21,7 +21,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 
 APP_NAME = "Large CSV Matrix Editor"
-APP_VERSION = "0.15"
+APP_VERSION = "0.16"
 PAGE_SIZE_DEFAULT = 250
 MAX_FORMULA_DEPTH = 30
 UNDO_CELL_LIMIT = 100_000
@@ -786,7 +786,7 @@ class CsvDatabase:
             clean=[]
             for v in row:
                 if isinstance(v, float):
-                    clean.append(repr(v))
+                    clean.append(repr(float(v)))
                 else:
                     clean.append(str(v))
             batch.append((float(count), json.dumps(clean, ensure_ascii=False)))

@@ -1,3 +1,9 @@
+v0.16
+- Added advanced NVH analysis: lag/correlation, coherence, STFT, peaks, transient events, angular resampling, order spectra, Campbell and order maps.
+- Added read-only worker, bounded workloads, line/heatmap preview and atomic full-resolution CSV export.
+- Fixed NumPy 2.x float scalar import representation.
+- Added numerical reference and GUI export tests; updated portable Windows build configuration.
+
 v0.15
 - Native workbook snapshots, recovery, worksheet rename/duplicate.
 - Regex find/replace, stable multi-column sort, numeric series fill.
@@ -8,15 +14,6 @@ v0.14
 - Excel-style header selection, Ctrl+click disjoint ranges, auto-scroll, drag resize, AutoFit, fill handle and keyboard fill.
 - Paste Special, view-only hide/unhide, independent worksheet tabs, atomic span operations.
 - Six GUI regression tests and portable Windows v0.14 build configuration.
-
-v0.13 - Excel-style selection update
-- Full row/column header selection, Shift+click, header drag, corner select all, Shift+Space and Ctrl+A.
-- Insert arbitrary row/column quantities through context menus and Insert / Delete menu.
-- Contiguous ranges only; filtered views retain single-cell selection.
-
-v0.13 - context menu update
-- Right-click row numbers, column headers or cells to insert/delete rows and columns.
-- Added before/after insertion choices using existing formula rewrites and disk history.
 
 v0.13
 - Added transaction-scoped disk-backed undo/redo for ordinary, bulk and structural edits.
