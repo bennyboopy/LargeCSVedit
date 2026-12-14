@@ -1,3 +1,9 @@
+v0.21
+- Multi-column raw-value filters and searchable distinct values via column header dropdown.
+- Workbook-persisted numeric presentation and conditional highlighting by unique column header.
+- Automatic decimal arithmetic-series fill with undo.
+- Explicit local preference persistence and seven regression tests.
+
 v0.20
 - Added batch analysis templates, ordered signal/scale/statistics/fatigue/export steps, validation, presets and save/load JSON.
 - Background sequential CSV processing with independent file isolation, cancellation, source hashes, per-file outputs and HTML/JSON manifests.

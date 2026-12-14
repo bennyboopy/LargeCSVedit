@@ -261,3 +261,8 @@ Validation: 14 existing non-virtual regression tests and three new disk history 
 - Run the BAT with Python or BUILD_WINDOWS.bat to build a portable x64 folder; see PORTABLE_BUILD.md. No extra dependency for core CSV features, optional h5py for MATLAB v7.3 in source mode.
 
 Validation: Linux/Xvfb, six new GUI regression tests, 18 existing source tests across separate runs (including 1,100,001-row virtual grid and large clipboard). Windows native build/startup and independent subagent review remain unverified. TTDC Panel4 remains pending a representative sample. CSV is not an Excel workbook and no Excel binary format compatibility is claimed.
+
+
+## v0.21: Advanced spreadsheet stage 1
+
+Use column header arrows for multi-column filters and distinct-value selection; View > Column display format / highlighting for per-column presentation (save LCWB to persist); drag two or more numeric arithmetic seeds to extend a series; View > Save current preferences for page size, formula display and recovery. See ROADMAP.md for limitations and validation.

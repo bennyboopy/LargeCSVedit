@@ -21,7 +21,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 
 APP_NAME = "Large CSV Matrix Editor"
-APP_VERSION = "0.20"
+APP_VERSION = "0.21"
 PAGE_SIZE_DEFAULT = 250
 MAX_FORMULA_DEPTH = 30
 UNDO_CELL_LIMIT = 100_000
@@ -1454,9 +1454,10 @@ class SpreadsheetCanvas(ttk.Frame):
             for col in columns:
                 x1 = self.app.column_left(col)
                 x2 = x1 + self.app.column_width(col)
-                c.create_rectangle(x1, y1, x2, y2, fill="white", outline="#e0e0e0")
                 raw = vals[col] if col < len(vals) else ""
                 shown = self.app.display_value(raw, base_row, col)
+                shown, background = self.app.cell_presentation(shown, col)
+                c.create_rectangle(x1, y1, x2, y2, fill=background, outline="#e0e0e0")
                 text = str(shown).replace("\n", " ↵ ")
                 if len(text) > 100:
                     text = text[:97] + "..."
@@ -1477,6 +1478,7 @@ class SpreadsheetCanvas(ttk.Frame):
         top = c.canvasy(0)
         frozen_n = min(self.app.freeze_cols, len(self.app.db.headers))
 
+        filtered_columns = {item['col'] for item in self.app.current_criteria()}
         # Frozen top header row. Non-frozen headers move horizontally; frozen
         # headers are anchored to the left pane.
         for col in self.visible_columns():
@@ -1489,6 +1491,10 @@ class SpreadsheetCanvas(ttk.Frame):
             c.create_rectangle(x1, top, x2, top + HEADER_HEIGHT, fill="#ececec", outline="#bdbdbd", tags="frozen")
             label = f"{excel_col_name(col)}  {header}"
             c.create_text(x1 + 5, top + HEADER_HEIGHT / 2, text=label, anchor="w", font=("Segoe UI", 9, "bold"), tags="frozen")
+            active_filter = col in filtered_columns
+            if self.app.column_width(col)>=45:
+                c.create_rectangle(x2-24, top+2, x2-7, top+HEADER_HEIGHT-2, fill="#c7e4ff" if active_filter else "#ececec", outline="#bdbdbd", tags="frozen")
+                c.create_polygon(x2-20, top+HEADER_HEIGHT/2-2, x2-11, top+HEADER_HEIGHT/2-2, x2-15.5, top+HEADER_HEIGHT/2+3, fill="#005b9a" if active_filter else "#444444", tags="frozen")
 
         # Frozen row-number gutter and corner.
         for local_row, (_, _, _, base_row) in enumerate(self.app.page_rows):
@@ -1506,9 +1512,10 @@ class SpreadsheetCanvas(ttk.Frame):
             for local_row, (_, _, vals, base_row) in enumerate(self.app.page_rows):
                 y1 = HEADER_HEIGHT + local_row * ROW_HEIGHT
                 y2 = y1 + ROW_HEIGHT
-                c.create_rectangle(x1, y1, x2, y2, fill="white", outline="#e0e0e0", tags="frozen")
                 raw = vals[col] if col < len(vals) else ""
                 shown = self.app.display_value(raw, base_row, col)
+                shown, background = self.app.cell_presentation(shown, col)
+                c.create_rectangle(x1, y1, x2, y2, fill=background, outline="#e0e0e0", tags="frozen")
                 text = str(shown).replace("\n", " ↵ ")
                 if len(text) > 100:
                     text = text[:97] + "..."
@@ -3238,6 +3245,9 @@ CsvEditorApp = install_durability_ui(CsvEditorApp)
 
 from batch_ui import install as install_batch_ui
 CsvEditorApp = install_batch_ui(CsvEditorApp)
+
+from spreadsheet_ui import install as install_spreadsheet_ui
+CsvEditorApp = install_spreadsheet_ui(CsvEditorApp, CsvDatabase)
 
 if __name__ == "__main__":
     if "--check-acquisition" in sys.argv:

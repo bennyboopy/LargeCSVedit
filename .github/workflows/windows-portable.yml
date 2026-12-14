@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_release:
-        description: Publish the v0.20 release after a successful build
+        description: Publish the v0.21 release after a successful build
         type: boolean
         default: false
   push:
@@ -51,8 +51,8 @@ jobs:
           }
       - uses: actions/upload-artifact@v4
         with:
-          name: LargeCSVedit-Windows-x64-v0.20
-          path: dist/LargeCSVedit_v0.20_Windows_x64.zip
+          name: LargeCSVedit-Windows-x64-v0.21
+          path: dist/LargeCSVedit_v0.21_Windows_x64.zip
           if-no-files-found: error
   publish:
     if: github.event_name == 'workflow_dispatch' && inputs.publish_release
@@ -64,13 +64,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: LargeCSVedit-Windows-x64-v0.20
+          name: LargeCSVedit-Windows-x64-v0.21
       - name: Publish Windows asset without overwriting a previous release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v0.20 >/dev/null 2>&1; then
-            echo 'Release v0.20 already exists; not overwriting.'
+          if gh release view v0.21 >/dev/null 2>&1; then
+            echo 'Release v0.21 already exists; not overwriting.'
             exit 1
           fi
-          gh release create v0.20 LargeCSVedit_v0.20_Windows_x64.zip --target "$GITHUB_SHA" --title 'Large CSV Matrix Editor v0.20' --notes 'Reusable batch analysis templates and reporting; previous engineering tools retained. Extract the entire executable folder. Unsigned Windows x64.'
+          gh release create v0.21 LargeCSVedit_v0.21_Windows_x64.zip --target "$GITHUB_SHA" --title 'Large CSV Matrix Editor v0.21' --notes 'Multi-column filters, numeric formatting, arithmetic-series fill and persistent preferences; previous engineering tools retained. Extract the entire executable folder. Unsigned Windows x64.'

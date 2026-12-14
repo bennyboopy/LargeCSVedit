@@ -114,6 +114,12 @@ def install(BaseApp, BaseGrid, api):
             edge=self.boundary(e)
             if edge is not None:
                 self._mode='resize'; self._resize=(edge,e.x,a.column_width(edge)); return 'break'
+            if e.y<HH:
+                pos=self.coords_to_cell(e,allow_header=True)
+                if pos and pos[0]<0 and pos[1]>=0:
+                    col=pos[1]; right=self.visual_column_left(col)+a.column_width(col)-self.canvas.canvasx(0)
+                    if right-24<=e.x<=right-7:
+                        a.filter_dialog(col);return 'break'
             if self.hit_handle(e):
                 self._mode='fill'; self._source=a.normalized_selection(); self._target=None; return 'break'
             pos=self.coords_to_cell(e,allow_header=True)
@@ -223,6 +229,7 @@ def install(BaseApp, BaseGrid, api):
             m=self._context_menu=tk.Menu(self.canvas,tearoff=False)
             state='disabled' if a.filter_spec or a.hidden_cols else 'normal'
             for label,fn in [('Cut',a.cut_selection),('Copy',a.copy_selection),('Paste',a.paste_selection),('Paste Special…',a.paste_special_dialog)]: m.add_command(label=label,command=fn)
+            if r<0 and c>=0: m.add_command(label='Filter this column…',command=lambda:a.filter_dialog(c))
             m.add_separator()
             for axis,target in [('row',r),('col',c)]:
                 if target<0: continue
@@ -472,13 +479,19 @@ def install(BaseApp, BaseGrid, api):
             if nr*nc>limit: messagebox.showinfo(name,'Fill source exceeds the cell limit.',parent=self); return
             if (z-a+1)*(d-b+1)>100000 and not messagebox.askyesno(name,'Apply large fill with disk-backed undo?',parent=self): return
             pattern=self.db.get_rect(r1,c1,r2,c2)
+            from spreadsheet_tools import infer_series,series_value
+            vertical=nc==1 and nr>=2 and b==c1 and d==c2
+            horizontal=nr==1 and nc>=2 and a==r1 and z==r2
+            seed=infer_series([row[0] for row in pattern] if vertical else pattern[0]) if vertical or horizontal else None
             def apply():
                 batch=[]; start=a; self.set_busy(True,'Filling pattern…')
                 try:
                     for r in range(a,z+1):
                         pr=(r-r1)%nr; row=[]
                         for c in range(b,d+1):
-                            pc=(c-c1)%nc; row.append(shift(pattern[pr][pc],r-r1-pr,c-c1-pc))
+                            pc=(c-c1)%nc
+                            if seed and not (r1<=r<=r2 and c1<=c<=c2):row.append(series_value(seed,r-r1 if vertical else c-c1))
+                            else:row.append(shift(pattern[pr][pc],r-r1-pr,c-c1-pc))
                         batch.append(row)
                         if len(batch)>=max(1,min(1000,100000//(d-b+1))): self.db.set_rect(start,b,batch); start=r+1; batch=[]
                     if batch: self.db.set_rect(start,b,batch)
