@@ -21,7 +21,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 
 APP_NAME = "Large CSV Matrix Editor"
-APP_VERSION = "0.21"
+APP_VERSION = "0.22"
 PAGE_SIZE_DEFAULT = 250
 MAX_FORMULA_DEPTH = 30
 UNDO_CELL_LIMIT = 100_000
@@ -77,23 +77,8 @@ def shift_formula_refs(formula: str, row_delta: int, col_delta: int) -> str:
     if not isinstance(formula, str) or not formula.startswith("="):
         return formula
 
-    def repl(m):
-        col = excel_col_index(m.group("col"))
-        row = int(m.group("row")) - 1
-        if not m.group("col_abs"):
-            col += col_delta
-        if not m.group("row_abs"):
-            row += row_delta
-        if col < 0 or row < 0:
-            return "#REF!"
-        return (
-            ("$" if m.group("col_abs") else "")
-            + excel_col_name(col)
-            + ("$" if m.group("row_abs") else "")
-            + str(row + 1)
-        )
-
-    return CELL_RE.sub(repl, formula)
+    from workbook_refs import shift_refs
+    return shift_refs(formula,row_delta,col_delta,parse_cell_ref,excel_col_name)
 
 
 def structural_adjust_formula(formula: str, axis: str, index: int, operation: str, count=1) -> str:
@@ -3248,6 +3233,11 @@ CsvEditorApp = install_batch_ui(CsvEditorApp)
 
 from spreadsheet_ui import install as install_spreadsheet_ui
 CsvEditorApp = install_spreadsheet_ui(CsvEditorApp, CsvDatabase)
+
+from workbook_refs import install as install_workbook_refs
+CsvEditorApp = install_workbook_refs(CsvEditorApp, CsvDatabase, globals())
+from background_save import install as install_background_save
+CsvEditorApp = install_background_save(CsvEditorApp)
 
 if __name__ == "__main__":
     if "--check-acquisition" in sys.argv:

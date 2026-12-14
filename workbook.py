@@ -9,7 +9,7 @@ VERSION = 1
 MAX_SHEETS = 256
 
 
-def write_workbook(path, sheets):
+def write_workbook(path, sheets, checkpoint=None):
     """sheets: sequence of (name, CsvDatabase, view metadata). No undo journal."""
     path = Path(path)
     if not 1 <= len(sheets) <= MAX_SHEETS:
@@ -27,12 +27,14 @@ def write_workbook(path, sheets):
                 with z.open(entry, 'w', force_zip64=True) as f:
                     if db.conn is not None:
                         for (data,) in db.conn.execute('SELECT data FROM rows ORDER BY sort_key,id'):
+                            if checkpoint and count % 1000 == 0: checkpoint()
                             f.write(data.encode('utf-8') + b'\n')
                             count += 1
                 manifest['sheets'].append({'name': str(name), 'entry': entry, 'headers': list(db.headers), 'has_header': bool(db.has_header), 'rows': count, 'view': view})
             z.writestr('manifest.json', json.dumps(manifest, ensure_ascii=False))
         with open(temp, 'rb+') as f:
             os.fsync(f.fileno())
+        if checkpoint: checkpoint()
         os.replace(temp, path)
     finally:
         if os.path.exists(temp): os.unlink(temp)

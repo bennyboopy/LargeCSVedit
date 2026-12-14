@@ -1,3 +1,8 @@
+v0.22
+- Explicit cross-sheet A1 references, ranges, workbook-global @named ranges and cycle checks; conservative structural guard.
+- Cancellable atomic background workbook and CSV copy exports, recovery snapshot manager.
+- New reference and background export tests; 79 local passes and 4 optional-format skips.
+
 v0.21
 - Multi-column raw-value filters and searchable distinct values via column header dropdown.
 - Workbook-persisted numeric presentation and conditional highlighting by unique column header.

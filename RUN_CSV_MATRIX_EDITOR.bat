@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 
-REM Large CSV Matrix Editor v0.21 launcher
+REM Large CSV Matrix Editor v0.22 launcher
 REM Core editing uses the standard library. Signal processing needs numpy and scipy.
 
 where pyw >nul 2>nul
