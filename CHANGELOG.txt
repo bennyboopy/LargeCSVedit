@@ -1,3 +1,7 @@
+v0.23.1
+- Search MATLAB variable/dataset names and paths live; retain selections across filters.
+- Show visible, selected and hidden-selection counts; select all shown or clear all.
+
 v0.23
 - Virtual-grid frozen leading rows, freeze panes at active cell and persistent worksheet freeze settings.
 - Literal column validation, transactional rejection of invalid journaled changes and read-only audit.

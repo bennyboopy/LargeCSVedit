@@ -1,3 +1,7 @@
+# LargeCSVedit v0.23.1 — MATLAB variable search
+
+The MATLAB variable picker supports live case-insensitive name/path search, including multiple space-separated search terms (all must match). Selections remain selected when hidden by search; the count shows total selected and hidden selections. Select All Shown adds all current matches; Clear All Selections clears the entire selection. No variable is initially selected, preventing accidental imports. Selected variables still import in original inventory order. Alignment selection remains required.
+
 # LargeCSVedit v0.23 — Frozen panes and data validation
 
 In **All rows** mode, use View > Freeze top rows or Freeze panes at active cell. Select B4 to pin the first three data rows and column A. Frozen rows are viewport-limited (maximum 20 requested; at least one scrolling row remains). Frozen rows are suspended in filtered, hidden-row and paged views and restored when returning to an unfiltered virtual grid. This is a pinned leading pane, not independent split scrolling.

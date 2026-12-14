@@ -1,3 +1,7 @@
+## v0.23.1 — MATLAB variable search
+
+Added case-insensitive multi-term name/path filtering with selection preservation, explicit Select All Shown and Clear All Selections, and counts including hidden selections. The picker starts without a selected variable to avoid accidental hidden imports. No changes to MAT parsing, timebase assignment or alignment. Independent split panes and the remaining v0.24 queue remain outstanding.
+
 # LargeCSVedit development manual — v0.21
 
 ## v0.21 — Spreadsheet completion, stage 1

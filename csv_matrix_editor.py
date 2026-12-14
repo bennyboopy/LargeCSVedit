@@ -21,7 +21,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 
 APP_NAME = "Large CSV Matrix Editor"
-APP_VERSION = "0.23"
+APP_VERSION = "0.23.1"
 PAGE_SIZE_DEFAULT = 250
 MAX_FORMULA_DEPTH = 30
 UNDO_CELL_LIMIT = 100_000
@@ -1976,20 +1976,9 @@ class CsvEditorApp(tk.Tk):
 
             dlg=tk.Toplevel(self); dlg.title("Select MATLAB Variables"); dlg.transient(self); dlg.grab_set(); dlg.geometry("860x550")
             ttk.Label(dlg,text="Select one or more variables (Ctrl-click / Shift-click). Columns follow list order.",padding=8).pack(anchor="w")
-            tree=ttk.Treeview(dlg,columns=("name","size","type"),show="headings",selectmode="extended")
-            for c,t,w in (("name","Variable / Dataset",300),("size","Dimensions",180),("type","Type",130)):
-                tree.heading(c,text=t); tree.column(c,width=w)
-            scrollbar=ttk.Scrollbar(dlg,orient="vertical",command=tree.yview)
-            scrollbar.pack(side="right",fill="y",padx=(0,8))
-            tree.configure(yscrollcommand=scrollbar.set)
-            tree.pack(fill="both",expand=True,padx=8)
-            for i,v in enumerate(usable):
-                dims=" × ".join(str(x) for x in v.get("dims",[]))
-                typ=v.get("kind") or v.get("dtype","numeric")
-                if is_hdf5 and not v.get("simple",False):
-                    typ=f"{typ} (flatten)"
-                tree.insert("","end",iid=str(i),values=(v["name"],dims,typ))
-            tree.selection_set("0")
+            from matlab_picker import MatlabVariablePicker
+            picker=MatlabVariablePicker(dlg,usable,is_hdf5)
+            picker.pack(fill="both",expand=True,padx=8)
             result={"indices":None}
             normalize=tk.BooleanVar(dlg,value=True)
             ttk.Checkbutton(dlg,text="Convert numeric row vectors to sample columns",variable=normalize).pack(anchor="w",padx=8)
@@ -1998,10 +1987,8 @@ class CsvEditorApp(tk.Tk):
             ttk.Radiobutton(opts,text="Sample # (row index; blank-pad unequal lengths)",variable=alignment,value="sample").pack(anchor="w")
             ttk.Radiobutton(opts,text="Timestamp (exact match; assign a timebase per variable)",variable=alignment,value="timestamp").pack(anchor="w")
             b=ttk.Frame(dlg,padding=8); b.pack(fill="x")
-            def select_all(event=None):
-                tree.selection_set(tree.get_children()); return "break"
             def choose():
-                sel=sorted(map(int,tree.selection()))
+                sel=picker.selected_indices()
                 if not sel: return
                 selected=[usable[i] for i in sel]
                 if not alignment.get():
@@ -2050,11 +2037,11 @@ class CsvEditorApp(tk.Tk):
                     if confirmed["clocks"] is None: return
                     result["clocks"]=confirmed["clocks"]
                 result["alignment"]=alignment.get(); result["indices"]=sel; result["normalize"]=normalize.get(); dlg.destroy()
-            ttk.Button(b,text="Select All",command=select_all).pack(side="left",padx=3)
-            ttk.Button(b,text="Clear Selection",command=lambda:tree.selection_remove(tree.selection())).pack(side="left",padx=3)
+            ttk.Button(b,text="Select All Shown",command=picker.select_all).pack(side="left",padx=3)
+            ttk.Button(b,text="Clear All Selections",command=picker.clear_selection).pack(side="left",padx=3)
             ttk.Button(b,text="Import Selected",command=choose).pack(side="right",padx=3)
             ttk.Button(b,text="Cancel",command=dlg.destroy).pack(side="right",padx=3)
-            tree.bind("<Control-a>",select_all); self.wait_window(dlg)
+            self.wait_window(dlg)
             if result["indices"] is None:return
             selected=[usable[i] for i in result["indices"]]
             self.set_busy(True,f"Importing {len(selected)} MATLAB variable(s)...")

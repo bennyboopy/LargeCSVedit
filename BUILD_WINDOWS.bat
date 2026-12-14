@@ -21,10 +21,10 @@ copy /y ROADMAP.md dist\LargeCSVedit\ROADMAP.md >nul
 if errorlevel 1 goto fail
 copy /y BATCH_TEMPLATE.md dist\LargeCSVedit\BATCH_TEMPLATE.md >nul
 if errorlevel 1 goto fail
-"%PY%" -c "import shutil; shutil.make_archive('dist/LargeCSVedit_v0.23_Windows_x64','zip','dist','LargeCSVedit')"
+"%PY%" -c "import shutil; shutil.make_archive('dist/LargeCSVedit_v0.23.1_Windows_x64','zip','dist','LargeCSVedit')"
 if errorlevel 1 goto fail
 echo Build complete: dist\LargeCSVedit\LargeCSVedit.exe
-echo ZIP: dist\LargeCSVedit_v0.23_Windows_x64.zip
+echo ZIP: dist\LargeCSVedit_v0.23.1_Windows_x64.zip
 exit /b 0
 :fail
 echo Build failed. Review the output above.
