@@ -21,7 +21,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 
 APP_NAME = "Large CSV Matrix Editor"
-APP_VERSION = "0.17"
+APP_VERSION = "0.18"
 PAGE_SIZE_DEFAULT = 250
 MAX_FORMULA_DEPTH = 30
 UNDO_CELL_LIMIT = 100_000
@@ -3230,10 +3230,15 @@ CsvEditorApp = install_data_tools_ui(CsvEditorApp)
 from measurement_ui import install as install_measurement_ui
 CsvEditorApp = install_measurement_ui(CsvEditorApp, CsvDatabase)
 
+from chart_ui import install as install_chart_ui
+CsvEditorApp = install_chart_ui(CsvEditorApp)
+
 if __name__ == "__main__":
     if "--check-acquisition" in sys.argv:
         # Windows packaged smoke check: exercise imports inside the frozen runtime.
         from measurement_io import require
+        import matplotlib.backends.backend_tkagg
+        import mpl_toolkits.mplot3d
         for module in ("pyarrow.parquet", "nptdms", "asammdf", "can", "cantools"):
             require(module)
         sys.exit(0)

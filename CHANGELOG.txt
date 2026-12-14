@@ -1,3 +1,9 @@
+v0.18 — Interactive engineering charting
+- Add independent chart snapshot windows, line/scatter, left/right axes, toolbar navigation, linked X limits and nearest-original-sample cursors.
+- Viewport-dependent min/max line reduction with gap protection; scatter subsampling; labelled event markers.
+- Exact coordinate-grid 3D surfaces and contour maps, no silent interpolation.
+- Export PNG/SVG/PDF figures and full-resolution CSV samples; cancellable background snapshot reads, six targeted tests, bundled Matplotlib.
+
 v0.17 — Measurement acquisition and synchronization
 - Add Acquisition menu: MDF/MF4/TDMS channel inventory, long-form import, Parquet import/export (raw string cells), ASC/BLF raw frames with optional DBC decode.
 - Exact, nearest, linear and zero-order-hold alignment of CSV or imported measurement channels; reference, union and fixed-step grids; explicit clock offsets and tolerances.
